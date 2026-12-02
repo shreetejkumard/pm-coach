@@ -8,7 +8,6 @@ import {
   Briefcase,
   Layers,
   Clock,
-  Mic,
   FileText,
   CheckCircle2
 } from "lucide-react";
@@ -78,8 +77,6 @@ export default function SetupPage({
   setResume,
   jd,
   setJd,
-  voiceMode,
-  setVoiceMode,
   duration,
   setDuration,
   isPreparing,
@@ -205,38 +202,6 @@ export default function SetupPage({
               />
             </div>
           </div>
-
-          {/* Voice Mode Card Toggle */}
-          <button
-            type="button"
-            onClick={() => setVoiceMode(!voiceMode)}
-            className={`flex w-full items-center justify-between rounded-xl border p-3.5 text-left transition ${
-              voiceMode
-                ? "border-emeraldBrand bg-emerald-50"
-                : "border-[#E4DFD5] bg-cream hover:border-stone-400"
-            }`}
-          >
-            <div className="flex items-center gap-2.5">
-              <div
-                className={`grid h-8 w-8 place-items-center rounded-lg ${
-                  voiceMode ? "bg-emeraldBrand text-white" : "bg-white text-stone-600 border border-[#E4DFD5]"
-                }`}
-              >
-                <Mic className="h-4 w-4" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-zinc-900">Voice Mode</p>
-                <p className="text-[11px] text-stone-500">Speak answers &amp; hear interviewer aloud</p>
-              </div>
-            </div>
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                voiceMode ? "bg-emeraldBrand text-white" : "bg-sand text-stone-600"
-              }`}
-            >
-              {voiceMode ? "ON" : "OFF"}
-            </span>
-          </button>
         </div>
       </aside>
 

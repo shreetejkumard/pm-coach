@@ -4,7 +4,13 @@ import { KeyRound, ShieldCheck } from "lucide-react";
 
 export default function Header({ hasKey, hasServerKey, provider, model, onOpenSettings, onOpenEvals }) {
   const isReady = hasKey || hasServerKey;
-  const providerLabel = provider === "openrouter" ? "OpenRouter" : "Gemini";
+  const providerNames = {
+    gemini: "Gemini",
+    groq: "Groq",
+    openai: "OpenAI",
+    claude: "Claude"
+  };
+  const providerLabel = providerNames[provider] || "AI";
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E4DFD5] bg-white px-5 py-3.5 shadow-sm">

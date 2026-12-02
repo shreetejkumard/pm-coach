@@ -3,13 +3,31 @@
 import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 
+const PROVIDER_MODELS = {
+  gemini: [
+    { value: "gemini-2.5-flash", label: "Gemini: gemini-2.5-flash (Recommended)" },
+    { value: "gemini-2.0-flash", label: "Gemini: gemini-2.0-flash" }
+  ],
+  groq: [
+    { value: "llama-3.3-70b-versatile", label: "Groq: llama-3.3-70b-versatile (Free Tier)" }
+  ],
+  openai: [
+    { value: "gpt-4o-mini", label: "OpenAI: gpt-4o-mini" },
+    { value: "gpt-4o", label: "OpenAI: gpt-4o" }
+  ],
+  claude: [
+    { value: "claude-3-5-haiku-latest", label: "Claude: claude-3-5-haiku-latest" },
+    { value: "claude-sonnet-4-20250514", label: "Claude: claude-sonnet-4" }
+  ]
+};
+
 export default function SettingsModal({ open, provider, apiKey, model, onClose, onSave, onClear }) {
   const [localProvider, setLocalProvider] = useState(provider);
   const [localKey, setLocalKey] = useState(apiKey);
   const [localModel, setLocalModel] = useState(model);
 
   useEffect(() => {
-    setLocalProvider(provider);
+    setLocalProvider(provider in PROVIDER_MODELS ? provider : "gemini");
     setLocalKey(apiKey);
     setLocalModel(model);
   }, [provider, apiKey, model, open]);
@@ -18,12 +36,11 @@ export default function SettingsModal({ open, provider, apiKey, model, onClose, 
 
   const handleProviderChange = (nextProvider) => {
     setLocalProvider(nextProvider);
-    if (nextProvider === "openrouter" && !localModel.includes("openrouter")) {
-      setLocalModel("openrouter/free");
-    } else if (nextProvider === "gemini" && localModel.includes("openrouter")) {
-      setLocalModel("gemini-2.5-flash");
-    }
+    const models = PROVIDER_MODELS[nextProvider] || PROVIDER_MODELS.gemini;
+    setLocalModel(models[0].value);
   };
+
+  const availableModels = PROVIDER_MODELS[localProvider] || PROVIDER_MODELS.gemini;
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-zinc-900/50 p-4">
@@ -36,17 +53,8 @@ export default function SettingsModal({ open, provider, apiKey, model, onClose, 
         </div>
 
         <p className="mb-4 text-xs leading-relaxed text-stone-500">
-          Paste your free{" "}
-          <a
-            href="https://aistudio.google.com/app/apikey"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold text-terracotta underline"
-          >
-            Google AI Studio
-          </a>{" "}
-          or OpenRouter API key. Stored only in your browser&apos;s <code>localStorage</code> (or in{" "}
-          <code>.env.local</code> for local prep).
+          Paste your AI API key from <strong>Gemini, Groq, OpenAI, or Claude</strong>. Your key is stored only in your
+          browser&apos;s <code>localStorage</code> (or in <code>.env.local</code> for local prep).
         </p>
 
         <div className="mb-3">
@@ -56,18 +64,20 @@ export default function SettingsModal({ open, provider, apiKey, model, onClose, 
             onChange={(e) => handleProviderChange(e.target.value)}
             className="w-full rounded-lg border border-[#E4DFD5] bg-white px-3 py-2 text-sm"
           >
-            <option value="gemini">Google Gemini (Google AI Studio)</option>
-            <option value="openrouter">OpenRouter (1 Key → Multiple Free Models)</option>
+            <option value="gemini">Google Gemini (Free Tier Available)</option>
+            <option value="groq">Groq (Free Tier Available)</option>
+            <option value="openai">OpenAI</option>
+            <option value="claude">Anthropic Claude</option>
           </select>
         </div>
 
         <div className="mb-3">
-          <label className="mb-1 block text-xs font-semibold text-zinc-800">API Key</label>
+          <label className="mb-1 block text-xs font-semibold text-zinc-800">AI API Key</label>
           <input
             type="password"
             value={localKey}
             onChange={(e) => setLocalKey(e.target.value)}
-            placeholder="AIza... or sk-or-..."
+            placeholder="Paste your AI API key..."
             className="w-full rounded-lg border border-[#E4DFD5] bg-white px-3 py-2 text-sm"
           />
         </div>
@@ -79,9 +89,11 @@ export default function SettingsModal({ open, provider, apiKey, model, onClose, 
             onChange={(e) => setLocalModel(e.target.value)}
             className="w-full rounded-lg border border-[#E4DFD5] bg-white px-3 py-2 text-sm"
           >
-            <option value="gemini-2.5-flash">Gemini: gemini-2.5-flash (Recommended)</option>
-            <option value="gemini-2.0-flash">Gemini: gemini-2.0-flash</option>
-            <option value="openrouter/free">OpenRouter: Auto-Route Free Models</option>
+            {availableModels.map((m) => (
+              <option key={m.value} value={m.value}>
+                {m.label}
+              </option>
+            ))}
           </select>
         </div>
 

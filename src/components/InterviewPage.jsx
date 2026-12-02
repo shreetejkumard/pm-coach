@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   Mic,
   Square,
-  Volume2,
   Flag,
   Download,
   RotateCcw,
@@ -31,7 +30,6 @@ export default function InterviewPage({
   activeRound,
   company,
   chatHistory,
-  voiceMode,
   remainingSeconds,
   timerEnabled,
   timerPaused,
@@ -57,34 +55,12 @@ export default function InterviewPage({
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [chatHistory, isBusy]);
 
-  useEffect(() => {
-    if (!voiceMode || !chatHistory.length) return;
-    const last = chatHistory[chatHistory.length - 1];
-    if (last.sender === "interviewer") {
-      speakText(last.text);
-    }
-  }, [chatHistory, voiceMode]);
-
-  useEffect(() => {
-    if (voiceMode && evaluation) {
-      speakText(`Your overall score is ${evaluation.overallScore} out of 10. ${evaluation.verdict}`);
-    }
-  }, [evaluation, voiceMode]);
-
   const words = countWords(input);
   const candidateMessages = chatHistory.filter((m) => m.sender === "candidate");
   const totalCandidateWords = countWords(candidateMessages.map((m) => m.text).join(" "));
   const hasClarified = candidateMessages.some((m) => /\?/.test(m.text));
   const hasStructuredAnswer = totalCandidateWords >= 80;
   const hasFollowUpDefense = candidateMessages.length >= 2 && hasStructuredAnswer;
-
-  const speakText = (text) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window) || !text) return;
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.rate = 1.02;
-    window.speechSynthesis.speak(utter);
-  };
 
   const toggleMic = () => {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -156,7 +132,7 @@ export default function InterviewPage({
           <button
             type="button"
             onClick={() => {
-              if (window.speechSynthesis) window.speechSynthesis.cancel();
+              if (isListening && recRef.current) recRef.current.stop();
               onBackToSetup();
             }}
             className="inline-flex items-center gap-1 rounded-lg border border-[#E4DFD5] bg-sand px-3 py-1.5 text-xs font-semibold text-zinc-800 hover:border-stone-400"
@@ -264,28 +240,19 @@ export default function InterviewPage({
                   Ask clarifying questions first, or walk through your structured approach when ready.
                 </span>
                 <div className="flex items-center gap-2">
-                  {voiceMode && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const last = [...chatHistory].reverse().find((m) => m.sender === "interviewer");
-                          if (last) speakText(last.text);
-                        }}
-                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-stone-600 hover:bg-white"
-                      >
-                        <Volume2 className="h-3.5 w-3.5" /> Read Last
-                      </button>
-                      <button
-                        type="button"
-                        onClick={toggleMic}
-                        className="inline-flex items-center gap-1 rounded-md border border-[#E4DFD5] bg-white px-2.5 py-1 text-xs font-semibold text-zinc-800"
-                      >
-                        {isListening ? <Square className="h-3 w-3 text-red-600" /> : <Mic className="h-3.5 w-3.5" />}
-                        {isListening ? "Stop" : "Speak"}
-                      </button>
-                    </>
-                  )}
+                  <button
+                    type="button"
+                    onClick={toggleMic}
+                    title="Dictate your answer into the text box"
+                    className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold transition ${
+                      isListening
+                        ? "border-red-300 bg-red-50 text-red-700"
+                        : "border-[#E4DFD5] bg-white text-zinc-800 hover:bg-stone-50"
+                    }`}
+                  >
+                    {isListening ? <Square className="h-3 w-3 text-red-600" /> : <Mic className="h-3.5 w-3.5" />}
+                    {isListening ? "Stop Mic" : "Voice Input"}
+                  </button>
                   <span className="text-xs text-stone-500">
                     {words === 0
                       ? "0 words"

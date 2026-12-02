@@ -1,13 +1,20 @@
+const DEFAULT_MODELS = {
+  gemini: "gemini-2.5-flash",
+  groq: "llama-3.3-70b-versatile",
+  openai: "gpt-4o-mini",
+  claude: "claude-3-5-haiku-latest"
+};
+
 export function resolveAiCredentials({ provider, apiKey, model }) {
   const resolvedProvider = provider || process.env.AI_PROVIDER || "gemini";
-  const envKey =
-    resolvedProvider === "openrouter"
-      ? process.env.OPENROUTER_API_KEY
-      : process.env.GEMINI_API_KEY;
-  const resolvedKey = (apiKey || envKey || "").trim();
-  const resolvedModel =
-    model ||
-    (resolvedProvider === "openrouter" ? "openrouter/free" : "gemini-2.5-flash");
+  const envMap = {
+    gemini: process.env.GEMINI_API_KEY,
+    groq: process.env.GROQ_API_KEY,
+    openai: process.env.OPENAI_API_KEY,
+    claude: process.env.ANTHROPIC_API_KEY
+  };
+  const resolvedKey = (apiKey || envMap[resolvedProvider] || "").trim();
+  const resolvedModel = model || DEFAULT_MODELS[resolvedProvider] || "gemini-2.5-flash";
 
   return {
     provider: resolvedProvider,
@@ -22,10 +29,32 @@ export async function callAiJson(prompt, credentials) {
     throw new Error("NO_API_KEY");
   }
 
-  if (provider === "openrouter") {
-    return await callOpenRouterJson(prompt, apiKey, model);
+  if (provider === "groq") {
+    return await callOpenAiCompatibleJson(
+      "https://api.groq.com/openai/v1/chat/completions",
+      prompt,
+      apiKey,
+      model
+    );
+  }
+  if (provider === "openai") {
+    return await callOpenAiCompatibleJson(
+      "https://api.openai.com/v1/chat/completions",
+      prompt,
+      apiKey,
+      model
+    );
+  }
+  if (provider === "claude") {
+    return await callClaudeJson(prompt, apiKey, model);
   }
   return await callGeminiJson(prompt, apiKey, model);
+}
+
+function extractJsonObject(text) {
+  const match = String(text || "").match(/\{[\s\S]*\}/);
+  if (!match) throw new Error("INVALID_AI_JSON");
+  return JSON.parse(match[0]);
 }
 
 async function callGeminiJson(prompt, apiKey, model) {
@@ -49,41 +78,51 @@ async function callGeminiJson(prompt, apiKey, model) {
   const data = await res.json();
   const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!rawText) throw new Error("EMPTY_GEMINI_RESPONSE");
-  return JSON.parse(rawText);
+  return extractJsonObject(rawText);
 }
 
-async function callOpenRouterJson(prompt, apiKey, preferredModel) {
-  const modelsToTry = [
-    preferredModel,
-    "openrouter/free",
-    "meta-llama/llama-3.3-70b-instruct:free",
-    "google/gemini-2.0-flash-exp:free"
-  ].filter((m, idx, arr) => m && arr.indexOf(m) === idx);
+async function callOpenAiCompatibleJson(endpoint, prompt, apiKey, model) {
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.4,
+      messages: [{ role: "user", content: prompt }]
+    })
+  });
 
-  for (const model of modelsToTry) {
-    try {
-      const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`
-        },
-        body: JSON.stringify({
-          model,
-          temperature: 0.4,
-          messages: [{ role: "user", content: prompt }]
-        })
-      });
-      if (!res.ok) continue;
-      const data = await res.json();
-      const text = data?.choices?.[0]?.message?.content || "";
-      const jsonMatch = text.match(/\{[\s\S]*\}/);
-      if (jsonMatch) return JSON.parse(jsonMatch[0]);
-    } catch {
-      // Try next free model
-    }
-  }
-  throw new Error("OPENROUTER_ALL_FAILED");
+  if (!res.ok) throw new Error(`AI_API_ERROR_${res.status}`);
+  const data = await res.json();
+  const text = data?.choices?.[0]?.message?.content;
+  if (!text) throw new Error("EMPTY_AI_RESPONSE");
+  return extractJsonObject(text);
+}
+
+async function callClaudeJson(prompt, apiKey, model) {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01"
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: 2048,
+      temperature: 0.4,
+      messages: [{ role: "user", content: prompt }]
+    })
+  });
+
+  if (!res.ok) throw new Error(`CLAUDE_API_ERROR_${res.status}`);
+  const data = await res.json();
+  const text = data?.content?.[0]?.text;
+  if (!text) throw new Error("EMPTY_CLAUDE_RESPONSE");
+  return extractJsonObject(text);
 }
 
 export function normalizeAndVerifyEvaluation(ev) {

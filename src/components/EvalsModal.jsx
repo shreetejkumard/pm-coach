@@ -56,7 +56,7 @@ export default function EvalsModal({ open, evalStatus, flaggedLog, onClose }) {
                 <code>overallScore</code> directly from the 5 verified dimensions server-side.
               </li>
               <li>
-                <strong>API Error &amp; Fallback Protection:</strong> Auto-retries free OpenRouter models on rate limits and preserves transcripts on errors.
+                <strong>API Error &amp; Transcript Protection:</strong> Supports Gemini, Groq, OpenAI, and Claude keys with structured JSON validation and preserves transcripts on errors.
               </li>
               <li>
                 <strong>Human-in-the-Loop Flagging:</strong> Flagged evaluations are logged below for PM review.

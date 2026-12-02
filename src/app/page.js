@@ -28,7 +28,6 @@ export default function HomePage() {
   const [round, setRound] = useState("Any");
   const [resume, setResume] = useState("");
   const [jd, setJd] = useState("");
-  const [voiceMode, setVoiceMode] = useState(false);
   const [duration, setDuration] = useState(30);
   const [isPreparing, setIsPreparing] = useState(false);
 
@@ -89,7 +88,7 @@ export default function HomePage() {
 
   const startInterview = async () => {
     if (!apiKey && !hasServerKey) {
-      alert("Please add your free Gemini or OpenRouter API key in 'API Key & Settings' to start.");
+      alert("Please paste your AI API key (Gemini, Groq, OpenAI, or Claude) in 'API Key & Settings' to start.");
       setSettingsOpen(true);
       return;
     }
@@ -283,8 +282,6 @@ export default function HomePage() {
           setResume={setResume}
           jd={jd}
           setJd={setJd}
-          voiceMode={voiceMode}
-          setVoiceMode={setVoiceMode}
           duration={duration}
           setDuration={setDuration}
           isPreparing={isPreparing}
@@ -297,7 +294,6 @@ export default function HomePage() {
           activeRound={activeRound}
           company={company}
           chatHistory={chatHistory}
-          voiceMode={voiceMode}
           remainingSeconds={remainingSeconds}
           timerEnabled={timerEnabled}
           timerPaused={timerPaused}

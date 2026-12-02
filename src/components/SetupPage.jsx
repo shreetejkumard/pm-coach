@@ -4,7 +4,6 @@ import { useState } from "react";
 import {
   FileUp,
   ArrowRight,
-  Sparkles,
   Briefcase,
   Layers,
   Clock,
@@ -80,7 +79,6 @@ export default function SetupPage({
   duration,
   setDuration,
   isPreparing,
-  onLoadSample,
   onStartInterview
 }) {
   const [activeDocTab, setActiveDocTab] = useState("resume");
@@ -217,16 +215,6 @@ export default function SetupPage({
                 Paste unlimited text or upload PDF/TXT. The AI reads both before starting.
               </p>
             </div>
-
-            <button
-              type="button"
-              onClick={onLoadSample}
-              disabled={isPreparing}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#E4DFD5] bg-sand px-3 py-1.5 text-xs font-semibold text-zinc-800 transition hover:border-stone-400 disabled:opacity-50"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-terracotta" />
-              Load Sample Profile
-            </button>
           </div>
 
           {/* Document Switcher Tabs */}

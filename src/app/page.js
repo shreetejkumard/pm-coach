@@ -75,17 +75,6 @@ export default function HomePage() {
     return () => clearInterval(id);
   }, [page, timerEnabled, timerPaused, evaluation, remainingSeconds]);
 
-  const loadSampleProfile = () => {
-    setRole("Associate Product Manager (APM)");
-    setRound("Product Sense");
-    setResume(
-      "Product Management aspirant with 2 years of experience in B2C operations and product analytics. Built a Voice of Customer Copilot using Gemini API that clustered 200+ app reviews into pain points with source citations, tested with 2 startup founders. Skilled in SQL, user research, PRDs, and product metrics."
-    );
-    setJd(
-      "We are hiring an Associate Product Manager (APM) to build consumer-scale products. You will partner with engineering and design to solve ambiguous user problems, define north-star and guardrail metrics, and ship high-impact features."
-    );
-  };
-
   const startInterview = async () => {
     if (!apiKey && !hasServerKey) {
       alert("Please paste your AI API key (Gemini, Groq, OpenAI, or Claude) in 'API Key & Settings' to start.");
@@ -266,8 +255,6 @@ export default function HomePage() {
       <Header
         hasKey={Boolean(apiKey)}
         hasServerKey={hasServerKey}
-        provider={provider}
-        model={model}
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenEvals={() => setEvalsOpen(true)}
       />
@@ -285,7 +272,6 @@ export default function HomePage() {
           duration={duration}
           setDuration={setDuration}
           isPreparing={isPreparing}
-          onLoadSample={loadSampleProfile}
           onStartInterview={startInterview}
         />
       ) : (
@@ -313,9 +299,7 @@ export default function HomePage() {
 
       <SettingsModal
         open={settingsOpen}
-        provider={provider}
         apiKey={apiKey}
-        model={model}
         onClose={() => setSettingsOpen(false)}
         onSave={({ provider: p, apiKey: k, model: m }) => {
           setProvider(p);

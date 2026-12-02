@@ -2,15 +2,8 @@
 
 import { KeyRound, ShieldCheck } from "lucide-react";
 
-export default function Header({ hasKey, hasServerKey, provider, model, onOpenSettings, onOpenEvals }) {
+export default function Header({ hasKey, hasServerKey, onOpenSettings, onOpenEvals }) {
   const isReady = hasKey || hasServerKey;
-  const providerNames = {
-    gemini: "Gemini",
-    groq: "Groq",
-    openai: "OpenAI",
-    claude: "Claude"
-  };
-  const providerLabel = providerNames[provider] || "AI";
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E4DFD5] bg-white px-5 py-3.5 shadow-sm">
@@ -32,11 +25,7 @@ export default function Header({ hasKey, hasServerKey, provider, model, onOpenSe
               : "border-amber-300 bg-amber-50 text-amber-800"
           }`}
         >
-          {hasKey
-            ? `Live AI (${providerLabel}: ${model})`
-            : hasServerKey
-            ? "Live AI (Server Key Ready)"
-            : "API Key Required"}
+          {hasKey || hasServerKey ? "AI API Ready" : "API Key Required"}
         </span>
 
         <button

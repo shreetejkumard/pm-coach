@@ -3,44 +3,28 @@
 import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 
-const PROVIDER_MODELS = {
-  gemini: [
-    { value: "gemini-2.5-flash", label: "Gemini: gemini-2.5-flash (Recommended)" },
-    { value: "gemini-2.0-flash", label: "Gemini: gemini-2.0-flash" }
-  ],
-  groq: [
-    { value: "llama-3.3-70b-versatile", label: "Groq: llama-3.3-70b-versatile (Free Tier)" }
-  ],
-  openai: [
-    { value: "gpt-4o-mini", label: "OpenAI: gpt-4o-mini" },
-    { value: "gpt-4o", label: "OpenAI: gpt-4o" }
-  ],
-  claude: [
-    { value: "claude-3-5-haiku-latest", label: "Claude: claude-3-5-haiku-latest" },
-    { value: "claude-sonnet-4-20250514", label: "Claude: claude-sonnet-4" }
-  ]
-};
+function detectProviderFromKey(key) {
+  const k = String(key || "").trim();
+  if (k.startsWith("gsk_")) {
+    return { provider: "groq", model: "llama-3.3-70b-versatile" };
+  }
+  if (k.startsWith("sk-ant-")) {
+    return { provider: "claude", model: "claude-3-5-haiku-latest" };
+  }
+  if (k.startsWith("sk-")) {
+    return { provider: "openai", model: "gpt-4o-mini" };
+  }
+  return { provider: "gemini", model: "gemini-2.5-flash" };
+}
 
-export default function SettingsModal({ open, provider, apiKey, model, onClose, onSave, onClear }) {
-  const [localProvider, setLocalProvider] = useState(provider);
+export default function SettingsModal({ open, apiKey, onClose, onSave, onClear }) {
   const [localKey, setLocalKey] = useState(apiKey);
-  const [localModel, setLocalModel] = useState(model);
 
   useEffect(() => {
-    setLocalProvider(provider in PROVIDER_MODELS ? provider : "gemini");
     setLocalKey(apiKey);
-    setLocalModel(model);
-  }, [provider, apiKey, model, open]);
+  }, [apiKey, open]);
 
   if (!open) return null;
-
-  const handleProviderChange = (nextProvider) => {
-    setLocalProvider(nextProvider);
-    const models = PROVIDER_MODELS[nextProvider] || PROVIDER_MODELS.gemini;
-    setLocalModel(models[0].value);
-  };
-
-  const availableModels = PROVIDER_MODELS[localProvider] || PROVIDER_MODELS.gemini;
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-zinc-900/50 p-4">
@@ -53,25 +37,11 @@ export default function SettingsModal({ open, provider, apiKey, model, onClose, 
         </div>
 
         <p className="mb-4 text-xs leading-relaxed text-stone-500">
-          Paste your AI API key from <strong>Gemini, Groq, OpenAI, or Claude</strong>. Your key is stored only in your
-          browser&apos;s <code>localStorage</code> (or in <code>.env.local</code> for local prep).
+          Paste your AI API key (Gemini, Groq, OpenAI, or Claude). Your key is stored only in your browser&apos;s{" "}
+          <code>localStorage</code> (or in <code>.env.local</code> for local prep).
         </p>
 
-        <div className="mb-3">
-          <label className="mb-1 block text-xs font-semibold text-zinc-800">AI Provider</label>
-          <select
-            value={localProvider}
-            onChange={(e) => handleProviderChange(e.target.value)}
-            className="w-full rounded-lg border border-[#E4DFD5] bg-white px-3 py-2 text-sm"
-          >
-            <option value="gemini">Google Gemini (Free Tier Available)</option>
-            <option value="groq">Groq (Free Tier Available)</option>
-            <option value="openai">OpenAI</option>
-            <option value="claude">Anthropic Claude</option>
-          </select>
-        </div>
-
-        <div className="mb-3">
+        <div className="mb-5">
           <label className="mb-1 block text-xs font-semibold text-zinc-800">AI API Key</label>
           <input
             type="password"
@@ -80,21 +50,6 @@ export default function SettingsModal({ open, provider, apiKey, model, onClose, 
             placeholder="Paste your AI API key..."
             className="w-full rounded-lg border border-[#E4DFD5] bg-white px-3 py-2 text-sm"
           />
-        </div>
-
-        <div className="mb-5">
-          <label className="mb-1 block text-xs font-semibold text-zinc-800">Model</label>
-          <select
-            value={localModel}
-            onChange={(e) => setLocalModel(e.target.value)}
-            className="w-full rounded-lg border border-[#E4DFD5] bg-white px-3 py-2 text-sm"
-          >
-            {availableModels.map((m) => (
-              <option key={m.value} value={m.value}>
-                {m.label}
-              </option>
-            ))}
-          </select>
         </div>
 
         <div className="flex justify-end gap-2">
@@ -111,12 +66,14 @@ export default function SettingsModal({ open, provider, apiKey, model, onClose, 
           <button
             type="button"
             onClick={() => {
-              onSave({ provider: localProvider, apiKey: localKey.trim(), model: localModel });
+              const trimmedKey = localKey.trim();
+              const detected = detectProviderFromKey(trimmedKey);
+              onSave({ provider: detected.provider, apiKey: trimmedKey, model: detected.model });
               onClose();
             }}
             className="rounded-lg bg-terracotta px-4 py-2 text-xs font-semibold text-white hover:bg-terracotta-hover"
           >
-            Save Settings
+            Save API Key
           </button>
         </div>
       </div>

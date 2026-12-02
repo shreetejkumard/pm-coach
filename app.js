@@ -1,5 +1,4 @@
-// PM Coach — 100% Free Pure-AI Interactive PM Interview Coach
-// Generates questions directly from Resume + JD via Gemini API (No external question bank or cron job needed)
+// PM Coach — Interactive Product Management Mock Interviewer & Rubric Evaluator
 
 const STORAGE_KEYS = {
   PROVIDER: "pm_coach_provider",
@@ -179,7 +178,7 @@ function syncApiModeUI() {
   els.modePill.textContent = hasKey
     ? `Live AI (${providerLabel}: ${getModel()})`
     : "API Key Required";
-  els.modePill.className = `pill ${hasKey ? "pill-live" : "pill-demo"}`;
+  els.modePill.className = `pill ${hasKey ? "pill-live" : "pill-warn"}`;
   els.aiProviderSelect.value = getProvider();
   els.geminiKeyInput.value = getApiKey();
   els.geminiModelSelect.value = getModel();

@@ -1,0 +1,386 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Mic, Square, Volume2, Flag, Download, RotateCcw, Send, Clock } from "lucide-react";
+
+function countWords(text) {
+  const trimmed = String(text || "").trim();
+  return trimmed ? trimmed.split(/\s+/).length : 0;
+}
+
+function formatTime(totalSeconds) {
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+export default function InterviewPage({
+  role,
+  activeRound,
+  company,
+  chatHistory,
+  voiceMode,
+  remainingSeconds,
+  timerEnabled,
+  timerPaused,
+  onTogglePause,
+  onBackToSetup,
+  onSendMessage,
+  onFinishInterview,
+  onNewQuestion,
+  isBusy,
+  busyLabel,
+  evaluation,
+  onFlagFeedback,
+  flagMessage,
+  onExportSession
+}) {
+  const [input, setInput] = useState("");
+  const [warning, setWarning] = useState("");
+  const [isListening, setIsListening] = useState(false);
+  const recRef = useRef(null);
+  const chatEndRef = useRef(null);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chatHistory, isBusy]);
+
+  const words = countWords(input);
+
+  const speakText = (text) => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window) || !text) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = 1.02;
+    window.speechSynthesis.speak(utter);
+  };
+
+  const toggleMic = () => {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      alert("Voice dictation requires Chrome or Edge. Please type your message.");
+      return;
+    }
+    if (isListening && recRef.current) {
+      recRef.current.stop();
+      return;
+    }
+    const rec = new SpeechRec();
+    rec.lang = "en-US";
+    rec.continuous = true;
+    rec.interimResults = false;
+    rec.onstart = () => setIsListening(true);
+    rec.onresult = (event) => {
+      let transcript = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript + " ";
+      }
+      setInput((prev) => (prev + " " + transcript).trim());
+    };
+    rec.onend = () => setIsListening(false);
+    recRef.current = rec;
+    rec.start();
+  };
+
+  const handleSend = async () => {
+    if (!input.trim()) {
+      setWarning("Please type a clarifying question or response before sending.");
+      return;
+    }
+    setWarning("");
+    const msg = input.trim();
+    setInput("");
+    await onSendMessage(msg);
+  };
+
+  const handleComplete = async () => {
+    const draft = input.trim();
+    const allCandidateText = [
+      ...chatHistory.filter((m) => m.sender === "candidate").map((m) => m.text),
+      draft
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const totalWords = countWords(allCandidateText);
+
+    if (totalWords < 15) {
+      setWarning(
+        `Minimum 15 words required across your responses before evaluation (currently ${totalWords} words). Share your structured answer in the chat first (120+ words recommended).`
+      );
+      return;
+    }
+    setWarning("");
+    if (draft) setInput("");
+    await onFinishInterview(draft);
+  };
+
+  return (
+    <section className="rounded-2xl border border-[#E4DFD5] bg-white p-6 shadow-sm">
+      {/* Top Interview Header */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              if (window.speechSynthesis) window.speechSynthesis.cancel();
+              onBackToSetup();
+            }}
+            className="inline-flex items-center gap-1 rounded-lg border border-[#E4DFD5] bg-sand px-3 py-1.5 text-xs font-semibold text-zinc-800 hover:border-stone-400"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to Setup
+          </button>
+          <div>
+            <h2 className="text-base font-bold text-zinc-900">Live Mock Interview</h2>
+            <p className="text-xs text-stone-500">
+              {role} • {activeRound}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {timerEnabled && (
+            <>
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-bold tabular-nums ${
+                  remainingSeconds === 0
+                    ? "border-red-300 bg-red-50 text-red-700"
+                    : remainingSeconds <= 300
+                    ? "border-amber-300 bg-amber-50 text-amber-800"
+                    : "border-[#E4DFD5] bg-sand text-zinc-800"
+                }`}
+              >
+                <Clock className="h-3.5 w-3.5" />
+                {remainingSeconds > 0 ? formatTime(remainingSeconds) : "00:00 (Time's up)"}
+              </span>
+              {remainingSeconds > 0 && !evaluation && (
+                <button
+                  type="button"
+                  onClick={onTogglePause}
+                  className="rounded-md px-2 py-1 text-xs font-semibold text-stone-600 hover:bg-sand"
+                >
+                  {timerPaused ? "Resume" : "Pause"}
+                </button>
+              )}
+            </>
+          )}
+          <span className="rounded-md border border-orange-200 bg-orange-50 px-2.5 py-1 text-xs font-semibold text-terracotta">
+            Asked at {company}
+          </span>
+          <span className="rounded-md border border-[#E4DFD5] bg-sand px-2.5 py-1 text-xs font-semibold text-stone-600">
+            {activeRound}
+          </span>
+        </div>
+      </div>
+
+      {/* Chat Thread */}
+      <div className="mb-4 flex max-h-[440px] flex-col gap-3 overflow-y-auto rounded-xl border border-[#E4DFD5] bg-cream p-4">
+        {chatHistory.map((m, idx) => (
+          <div
+            key={idx}
+            className={`max-w-[85%] whitespace-pre-wrap rounded-xl px-4 py-3 text-sm leading-relaxed ${
+              m.sender === "interviewer"
+                ? "self-start border border-[#E4DFD5] border-l-4 border-l-terracotta bg-white text-zinc-900 shadow-sm"
+                : "self-end border border-orange-200 bg-orange-50 text-zinc-900"
+            }`}
+          >
+            <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-stone-500">
+              {m.sender === "interviewer" ? `${company} Interviewer` : "You"}
+            </span>
+            {m.text}
+          </div>
+        ))}
+        <div ref={chatEndRef} />
+      </div>
+
+      {/* Busy Indicator */}
+      {isBusy && (
+        <div className="mb-3 flex items-center gap-2 px-2 text-xs text-stone-500">
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#E4DFD5] border-t-terracotta" />
+          <span>{busyLabel}</span>
+        </div>
+      )}
+
+      {/* Composer */}
+      {!evaluation && (
+        <div className="rounded-xl border border-[#E4DFD5] bg-sand p-3.5">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-stone-600">
+              Ask clarifying questions first, or walk through your structured approach when ready.
+            </span>
+            <div className="flex items-center gap-2">
+              {voiceMode && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const last = [...chatHistory].reverse().find((m) => m.sender === "interviewer");
+                      if (last) speakText(last.text);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-stone-600 hover:bg-white"
+                  >
+                    <Volume2 className="h-3.5 w-3.5" /> Read Last
+                  </button>
+                  <button
+                    type="button"
+                    onClick={toggleMic}
+                    className="inline-flex items-center gap-1 rounded-md border border-[#E4DFD5] bg-white px-2.5 py-1 text-xs font-semibold text-zinc-800"
+                  >
+                    {isListening ? <Square className="h-3 w-3 text-red-600" /> : <Mic className="h-3.5 w-3.5" />}
+                    {isListening ? "Stop" : "Speak"}
+                  </button>
+                </>
+              )}
+              <span className="text-xs text-stone-500">
+                {words === 0
+                  ? "0 words"
+                  : words < 120
+                  ? `${words} words (120+ recommended for final answer)`
+                  : `${words} words (no max limit)`}
+              </span>
+            </div>
+          </div>
+
+          <textarea
+            rows={4}
+            value={input}
+            onChange={(e) => {
+              setInput(e.target.value);
+              if (e.target.value.trim()) setWarning("");
+            }}
+            placeholder="Type your clarifying question or structured PM response..."
+            className="w-full rounded-lg border border-[#E4DFD5] bg-white p-3 text-sm text-zinc-900 focus:border-terracotta focus:outline-none focus:ring-2 focus:ring-terracotta/15"
+          />
+
+          {warning && (
+            <div className="mt-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              {warning}
+            </div>
+          )}
+
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={handleComplete}
+              className="rounded-lg border border-[#E4DFD5] bg-white px-3.5 py-2 text-xs font-semibold text-zinc-800 hover:border-stone-400 disabled:opacity-50"
+            >
+              Interview is Completed
+            </button>
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={handleSend}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-terracotta px-4 py-2 text-xs font-semibold text-white hover:bg-terracotta-hover disabled:opacity-50"
+            >
+              Send
+              <Send className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Evaluation Panel */}
+      {evaluation && (
+        <div className="mt-5 border-t border-[#E4DFD5] pt-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-bold text-zinc-900">PM Rubric Feedback</h3>
+              <p className="text-sm text-stone-600">{evaluation.verdict}</p>
+            </div>
+            <div className="rounded-xl border border-[#E4DFD5] bg-sand px-4 py-2 text-2xl font-extrabold text-terracotta">
+              {Number(evaluation.overallScore).toFixed(1)}
+              <span className="ml-1 text-xs font-medium text-stone-500">/ 10</span>
+            </div>
+          </div>
+
+          {/* 5-Dimension Rubric Cards with Progress Bars */}
+          <div className="mb-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+            {evaluation.dimensions.map((d) => (
+              <div key={d.name} className="rounded-xl border border-[#E4DFD5] bg-cream p-3">
+                <div className="mb-1.5 flex items-center justify-between text-xs font-bold text-zinc-900">
+                  <span>{d.name}</span>
+                  <span>{d.score}/10</span>
+                </div>
+                <div className="mb-2 h-1.5 w-full overflow-hidden rounded-full bg-[#E4DFD5]">
+                  <div
+                    className="h-full rounded-full bg-terracotta transition-all"
+                    style={{ width: `${d.score * 10}%` }}
+                  />
+                </div>
+                <p className="text-[11px] leading-snug text-stone-600">{d.note}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mb-3 rounded-xl border border-[#E4DFD5] bg-cream p-4">
+            <h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-zinc-700">
+              What Worked Well (Evidence-Grounded)
+            </h4>
+            <ul className="list-disc space-y-1 pl-5 text-sm text-zinc-800">
+              {evaluation.strengths.map((s, i) => (
+                <li key={i}>{s}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="mb-3 rounded-xl border border-[#E4DFD5] bg-cream p-4">
+            <h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-zinc-700">
+              Gaps &amp; Red Flags
+            </h4>
+            <ul className="list-disc space-y-1 pl-5 text-sm text-zinc-800">
+              {evaluation.gaps.map((g, i) => (
+                <li key={i}>{g}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="mb-4 rounded-xl border border-emerald-200 border-l-4 border-l-emeraldBrand bg-emerald-50 p-4">
+            <h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-emeraldBrand">
+              How Your Answer Can Be Given in a Better Way (Overall Perfect Answer)
+            </h4>
+            <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-900">
+              {evaluation.betterVersion}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={onFlagFeedback}
+              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-stone-600 hover:bg-sand"
+            >
+              <Flag className="h-3.5 w-3.5" />
+              Flag Inaccurate Feedback
+            </button>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={onExportSession}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4DFD5] bg-sand px-3 py-2 text-xs font-semibold text-zinc-800 hover:border-stone-400"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Export Chat &amp; Feedback
+              </button>
+              <button
+                type="button"
+                onClick={onNewQuestion}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-terracotta px-3.5 py-2 text-xs font-semibold text-white hover:bg-terracotta-hover"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                New Interview Question
+              </button>
+            </div>
+          </div>
+
+          {flagMessage && (
+            <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emeraldBrand">
+              {flagMessage}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

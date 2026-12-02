@@ -1,2 +1,8 @@
-# Keep your personal API key private!
+# Dependencies & Next.js build
+node_modules/
+.next/
+out/
+
+# Keep personal API keys private
+.env*.local
 config.js

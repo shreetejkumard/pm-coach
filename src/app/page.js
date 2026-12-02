@@ -158,7 +158,8 @@ export default function HomePage() {
   };
 
   const handleSendMessage = async (msg) => {
-    const nextHistory = [...chatHistory, { sender: "candidate", text: msg }];
+    const prevHistory = chatHistory;
+    const nextHistory = [...prevHistory, { sender: "candidate", text: msg }];
     setChatHistory(nextHistory);
     setIsBusy(true);
     setBusyLabel("Interviewer is responding...");
@@ -180,8 +181,11 @@ export default function HomePage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || `HTTP_${res.status}`);
       setChatHistory([...nextHistory, { sender: "interviewer", text: data.reply }]);
+      return true;
     } catch (err) {
-      alert(`AI response failed (${err.message}). Please try sending again.`);
+      setChatHistory(prevHistory);
+      alert(`AI response failed (${err.message}). Your message was restored so you can retry.`);
+      return false;
     } finally {
       setIsBusy(false);
     }
@@ -259,7 +263,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 p-5">
+    <div className="mx-auto max-w-6xl space-y-5 p-5">
       <Header
         hasKey={Boolean(apiKey)}
         hasServerKey={hasServerKey}
